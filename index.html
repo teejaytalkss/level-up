@@ -65,6 +65,7 @@ label{display:block;margin-top:10px;color:var(--dim)}
 <nav id="nav"></nav>
 <div id="toast" class="row"></div>
 <div id="sh"><div></div></div>
+<script src="config.js"></script>
 <script>
 const H=[['study','📚','Study','--blue','time',[30,60,120]],['run','🏃','Running','--lime','Run',[1]],['gym','🏋️','Gym','--purple','Session',[1]],['save','💰','Savings','--gold','money',[50,100,250]],['content','🎥','Content','--pink','Piece',[1]],['skill','🧠','Upskilling','--cyan','time',[15,30,60]]];
 const DEF={study:1200,studyS:1440,run:3,gym:3,save:500,content:2,skill:60,skillS:120,year:26000,anim:true};
@@ -91,7 +92,7 @@ const fmt=(k,v)=>k=='study'||k=='skill'?(v>=60?Math.floor(v/60)+'h':'')+(v%60||!
 const dt=d=>d.getDate()+' '+MON[d.getMonth()];
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const month=i=>{const[a,b]=WK[i],m=new Date(a);m.setDate(a.getDate()+Math.floor(Math.round((b-a)/864e5)/2));return m.getMonth()};
-function week(i){const t=tg(i);let sum=0,xp=0,done=0;
+function week(i,t=tg(i)){let sum=0,xp=0,done=0;
  for(const[k]of H){const v=val(i,k),p=Math.min(v/t[k],1);sum+=p;xp+=Math.round(p*100);if(p>=1){xp+=50;done++}if(t[k+'S']&&v>=t[k+'S'])xp+=30}
  if(done==6)xp+=300;return{pct:Math.floor(sum/6*100+1e-9),xp,done,on:!!DB.w[i]?.e.length}}
 const thr=l=>Math.round(90*(l-1)**1.6);
@@ -103,7 +104,7 @@ function all(){const c=cur(),w=WK.map((_,i)=>week(i));
  const best=(k,g=k)=>Math.max(...WK.map((_,i)=>Math.min(val(i,k)/tg(i)[g],1)));
  const A=[['👟','First Step','Log your first activity',tracked?1:0,1],['📖','Scholar','Hit the study base goal in a week',best('study'),1],['⚔️','Academic Weapon','Hit the study stretch goal',best('study','studyS'),1],['🏃','Runner’s High','Hit the weekly run goal',best('run'),1],['🦍','Gym Rat','Hit the weekly gym goal',best('gym'),1],['💸','Money Moves','Hit the weekly savings goal',best('save'),1],['🎬','Content Machine','Hit the weekly content goal',best('content'),1],['🛠️','Skill Builder','Hit the upskilling stretch goal',best('skill','skillS'),1],['💎','Perfect Week','All six base goals in one week',Math.max(...w.map(x=>x.done)),6],['🔥','On a Roll','3 perfect weeks in a row',P[1],3],['👑','Consistency King','10 successful weeks (80%+)',ok,10],['🗓️','Quarter Master','13 weeks of tracking',tracked,13],['🏆','2027 Legend','40 successful weeks, awarded in the final week',c>=WK.length-1?ok:Math.min(ok,39),40]];
  return{c,w,xp,L,name:NAMES.find(n=>L>=n[0])[1],tot,ok,perf,tracked,S,P,A,best:Math.max(...w.map(x=>x.pct))}}
-function save(){if(!demo)try{localStorage.setItem(KEY,JSON.stringify(DB))}catch{toast('Couldn’t save. Open Settings and export a backup.')}}
+function save(){clearTimeout(syncT);syncT=setTimeout(()=>sync().catch(()=>{}),3000);if(!demo)try{localStorage.setItem(KEY,JSON.stringify(DB))}catch{toast('Couldn’t save. Open Settings and export a backup.')}}
 function message(i,S){const x=S.w[i];
  if(i>S.c)return'Future weeks stay empty until you get there.';
  if(x.done==6)return'Perfect week. Look how far you’ve come.';
@@ -120,7 +121,7 @@ function home(S){const i=view,x=S.w[i],t=tg(i),c=S.c,lock=i>c,[a,b]=WK[i];
 ${demo?'<button class="w" data-a="demo" style="color:var(--gold)">Demo mode with sample data. Tap to exit.</button>':c<0?'<div class="card">Your season starts on 1 January. Logging unlocks then.<button class="w" data-a="demo">Try the demo</button></div>':''}
 <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="#222637"/><circle class="v" cx="60" cy="60" r="52" pathLength="100" stroke="var(${x.done==6?'--gold':x.pct>=80?'--lime':'--blue'})" data-k="ring" data-v="${x.pct}" ${x.pct?'':'style="display:none"'}/></svg><div><b>${x.pct}%</b><small>${x.done==6?'💎 Perfect week':x.done+' of 6 goals'}</small></div></div>
 <p style="text-align:center;margin-top:8px;font-weight:700">${message(i,S)}</p>
-<div class="card"><div class="row"><div class="f"><b>Level ${S.L}</b><br><small>${S.name}</small></div><div style="text-align:right"><b>🔥 ${S.S[0]}-week streak</b><br><small>${S.xp} XP</small></div></div>${bar('xp',(S.xp-thr(S.L))/(thr(S.L+1)-thr(S.L))*100,'--purple')}<small>${thr(S.L+1)-S.xp} XP to level ${S.L+1}</small></div>
+<div class="card"><div class="row"><div class="f"><b>Level ${S.L}</b><br><small>${S.name}</small></div><div style="text-align:right"><b>🔥 ${S.S[0]}-week streak</b><br><small>${S.xp} XP</small></div></div>${bar('xp',(S.xp-thr(S.L))/(thr(S.L+1)-thr(S.L))*100,'--purple')}<small>${thr(S.L+1)-S.xp} XP to level ${S.L+1}</small><button class="w" data-a="tab" data-v="board">🏆 Weekly leaderboard</button></div>
 ${H.map(([k,ic,n,col,type,q])=>{const v=val(i,k),g=t[k],s=t[k+'S'],p=Math.floor(Math.min(v/g,1)*100),dis=lock?'disabled':'';
  return`<div class="card ${v>=g?'done':''}" style="--c:var(${col})"><div class="row"><b class="f">${ic} ${n}</b><b style="color:var(--c)">${s&&v>=s?'⭐ ':v>=g?'✓ ':''}${p}%</b></div><div class="big">${fmt(k,v)} <small style="font-size:15px;letter-spacing:0">of ${fmt(k,g)}${s?', stretch '+fmt(k,s):''}</small></div>
  ${q.length==1&&Math.max(g,v)<=14?`<div class="dots">${Array.from({length:Math.max(g,v)},(_,j)=>`<i class="${j<v?'on':''}"></i>`).join('')}</div>`:bar(k,p,col)}
@@ -135,7 +136,7 @@ function stats(S){const T=S.tot,hrs=v=>+(v/60).toFixed(1)+'h';
  return`<h2>Stats</h2><div class="card"><b>Savings</b><div class="big">${rs(T.save)} <small style="font-size:15px">of ${rs(DB.s.year)}</small></div>${bar('yr',Math.min(T.save/DB.s.year*100,100),'--gold')}</div><div class="two">${box('Studied',hrs(T.study))}${box('Runs',T.run)}${box('Gym sessions',T.gym)}${box('Content pieces',T.content)}${box('Upskilling',hrs(T.skill))}${box('Total XP',S.xp)}${box(S.name,'Lv '+S.L)}${box('Best week',S.best+'%')}${box('Successful streak now',S.S[0])}${box('Longest successful',S.S[1])}${box('Perfect streak now',S.P[0])}${box('Longest perfect',S.P[1])}${box('Successful weeks',S.ok)}${box('Perfect weeks',S.perf)}</div>
 <div class="card"><b>Weekly consistency</b><div class="graph">${S.w.map(x=>`<i style="height:${x.pct}%;${x.done==6?'background:var(--gold)':''}"></i>`).join('')}</div><small>Week 1 to ${WK.length}</small></div><h2>Monthly progress</h2>${months||'<div class="card">Your first recap appears after your first log.</div>'}`}
 function render(){const S=all(),y=scrollY;document.body.classList.toggle('still',!DB.s.anim);
- $('#app').innerHTML={home,year,ach,stats}[tab](S);
+ $('#app').innerHTML={home,year,ach,stats,board}[tab](S);
  $('#nav').innerHTML=[['home','🏠','Home'],['year','🗓️','Year'],['ach','🏅','Achievements'],['stats','📊','Stats']].map(([k,i,n])=>`<button class="${tab==k?'on':''}" data-a="tab" data-v="${k}">${i}<br>${n}</button>`).join('');
  document.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;render.p[k]??=0;e.style.setProperty('--p',render.p[k]);e.getBoundingClientRect();e.style.setProperty('--p',e.dataset.v);render.p[k]=e.dataset.v});scrollTo(0,y);seen=cur()}
 render.p={};
@@ -158,7 +159,11 @@ function toggleDemo(){demo=!demo;if(demo){real=DB;DB=clean({s:real.s});const goa
  view=clamp(cur());render.p={};close();render()}
 const dump=()=>JSON.stringify(DB);
 const A={
- tab:v=>{tab=v;render();scrollTo(0,0)},go:v=>{view=clamp(+v);render()},close,
+ join:()=>{const name=$('#nick').value.trim();if(name.length<2)return toast('Use at least 2 characters.');me={name,weeks:[]};keep();load()},
+ reload:()=>load(),
+ askleave:()=>sheet('<h2>Leave the leaderboard?</h2><p>Your entries are removed. Your tracker stays.</p><button class="w" data-a="close">Stay</button><button class="w" data-a="leave">Leave</button>'),
+ leave:async()=>{close();clearTimeout(syncT);try{const t=await token();for(const w of me.weeks)await call(base()+w+'/players/'+me.uid,{method:'DELETE',headers:{Authorization:'Bearer '+t}});me=null;keep();rows=null;idt='';sent='';render()}catch{toast('Couldn’t leave. Try again when online.')}},
+ tab:v=>{tab=v;render();scrollTo(0,0);if(v=='board'&&Date.now()-loaded>6e4)load()},go:v=>{view=clamp(+v);render()},close,
  add:(v,h)=>add(h,+v),
  undo:(v,k)=>{const r=DB.w[view]?.e.findLast(r=>r[0]==k);if(r)drop(view,r)},
  tundo:()=>{if(last){drop(last.i,last.rec);last=null;close()}},
@@ -178,13 +183,40 @@ const A={
  import:()=>{try{const o=JSON.parse($('#bk').value);if(!o.s||!o.w)throw 0;A.pending=clean(o);sheet('<h2>Replace current data?</h2><p>Your current entries will be replaced by the backup.</p><button class="w" data-a="close">Cancel</button><button class="w" data-a="doimport">Replace</button>')}catch{toast('That isn’t a Level Up backup.')}},
  doimport:()=>{DB=A.pending;last=null;save();close();render();toast('Backup restored.')}
 };
+const CFG=window.FB||{},PK='levelup2027-player';
+let me=null,rows=null,note='',idt='',exp=0,sent='',loaded=0;var syncT;
+try{me=JSON.parse(localStorage.getItem(PK))}catch{}
+function keep(){try{me?localStorage.setItem(PK,JSON.stringify(me)):localStorage.removeItem(PK)}catch{}}
+async function call(u,o){const r=await fetch(u,o);if(!r.ok)throw r.status;return r.json()}
+const json=t=>({'Content-Type':'application/json',...(t&&{Authorization:'Bearer '+t})});
+const base=()=>`https://firestore.googleapis.com/v1/projects/${CFG.projectId}/databases/(default)/documents/weeks/`;
+async function token(){if(idt&&Date.now()<exp)return idt;
+ if(me.rt){const j=await call('https://securetoken.googleapis.com/v1/token?key='+CFG.apiKey,{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:me.rt})});idt=j.id_token;me.rt=j.refresh_token;me.uid=j.user_id}
+ else{const j=await call('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+CFG.apiKey,{method:'POST',headers:json(),body:'{"returnSecureToken":true}'});idt=j.idToken;me.rt=j.refreshToken;me.uid=j.localId}
+ exp=Date.now()+3e6;keep();return idt}
+function mine(){const c=cur(),w=WK.map((_,i)=>week(i,DEF)),xp=w.reduce((s,x)=>s+x.xp,0);let L=1,n=0,j=Math.min(c,WK.length-1);while(xp>=thr(L+1))L++;if(j>=0&&w[j].pct<80)j--;while(j>=0&&w[j].pct>=80){n++;j--}return{name:me.name,xp:w[c]?.xp||0,level:L,streak:n}}
+const ready=()=>!demo&&me&&CFG.apiKey&&CFG.projectId;
+async function sync(){if(!ready())return;const t=await token();if(!ready())return;const d=mine(),w=clamp(cur()),sig=w+JSON.stringify(d);if(sig==sent)return;
+ const fields={name:{stringValue:d.name},xp:{integerValue:d.xp},level:{integerValue:d.level},streak:{integerValue:d.streak}};
+ await call(base()+w+'/players/'+me.uid,{method:'PATCH',headers:json(t),body:JSON.stringify({fields})});sent=sig;if(!me.weeks.includes(w)){me.weeks.push(w);keep()}}
+const draw=()=>{if(tab=='board')render()};
+async function load(){if(!ready())return;note='Loading…';draw();
+ try{await sync();const t=await token(),j=await call(base()+clamp(cur())+':runQuery',{method:'POST',headers:json(t),body:JSON.stringify({structuredQuery:{from:[{collectionId:'players'}],orderBy:[{field:{fieldPath:'xp'},direction:'DESCENDING'}],limit:50}})});
+  rows=j.filter(r=>r.document).map(r=>({uid:r.document.name.split('/').pop(),f:r.document.fields}));note='';loaded=Date.now()}
+ catch{note='Couldn’t load the leaderboard. Check your internet and try again.'}draw()}
+function board(){const head='<button data-a="tab" data-v="home">‹ Home</button><h2>Leaderboard</h2>',card=x=>head+`<div class="card">${x}</div>`;
+ if(!CFG.apiKey||!CFG.projectId)return card('The leaderboard isn’t set up yet.');
+ if(demo)return card('The leaderboard is off in demo mode.');
+ if(!me)return card('<label>Pick a nickname (not your real name)<input id="nick" maxlength="16"></label><p style="margin-top:10px"><small>Everyone on the board can see your nickname, weekly XP, level and streak. Savings, hours and reflections stay on your phone.</small></p><button class="w" data-a="join">Join leaderboard</button>');
+ const n=f=>+f?.integerValue||0;
+ return head+`<small>Top 50 for week ${clamp(cur())+1}, scored on the same goals for everyone: 20h study, 3 runs, 3 gym, ₹500, 2 content, 1h upskilling. Resets Monday.</small>${note?`<div class="card">${note}</div>`:''}${(rows||[]).map((r,i)=>`<div class="card row" style="${r.uid==me.uid?'border-color:var(--gold)':''}"><b>${['🥇','🥈','🥉'][i]||i+1}</b><span class="f"><b>${esc(r.f.name?.stringValue||'')}</b><br><small>Level ${n(r.f.level)}, ${n(r.f.streak)}-week streak</small></span><b>${n(r.f.xp)} XP</b></div>`).join('')}<button class="w" data-a="reload">Refresh</button><button class="w" data-a="askleave">Leave leaderboard</button>`}
 function read(){const h=$('#ch').value,m=$('#cm')?.value;if(h===''&&!m)return null;const n=Math.round($('#cm')?(+h||0)*60+(+m||0):+h);return n>=0&&n<=1e7?n:null}
 document.addEventListener('click',e=>{if(e.target.id=='sh')return close();const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v,b.dataset.h)});
 document.addEventListener('input',e=>{if(e.target.id=='ref'){const w=DB.w[view]??={e:[],r:'',t:null};w.r=e.target.value;save()}});
 document.addEventListener('change',e=>{if(e.target.id=='file'&&e.target.files[0])e.target.files[0].text().then(t=>$('#bk').value=t)});
-const tick=()=>{if(cur()!=seen){view=clamp(cur());render()}};
+const tick=()=>{if(!document.hidden)sync().catch(()=>{});if(cur()!=seen){view=clamp(cur());render()}};
 document.addEventListener('visibilitychange',tick);setInterval(tick,60000);
-view=clamp(cur());render();
+view=clamp(cur());render();sync().catch(()=>{});
 try{navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.()}catch{}
 </script>
 </body>
