@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>2027 — Level Up</title>
+<meta name="claude:search" content="A gamified weekly habit tracker for 2027. Log study, running, gym, savings, content and upskilling, earn XP and badges, and watch a year heatmap fill up. Dark fitness-game look.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#08090d;--card:#13151e;--line:#262a38;--tx:#f3f5fb;--dim:#8a91a8;--blue:#3d8bff;--purple:#a46bff;--lime:#b6f23c;--gold:#ffc83d;--pink:#ff5fa2;--cyan:#35dcd0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font:15px system-ui,Roboto,sans-serif;padding:14px 14px calc(96px + env(safe-area-inset-bottom,0px));max-width:480px;margin:auto}
+button,input,textarea{font:inherit;color:inherit}
+button{background:#1e2130;border:0;border-radius:14px;min-height:50px;min-width:48px;padding:0 10px;font-weight:700}
+button:active{transform:scale(.95)}
+button:disabled{opacity:.3}
+.row{display:flex;gap:8px;align-items:center}
+.f{flex:1}
+.w{width:100%;margin-top:10px}
+.card{background:var(--card);border-radius:22px;padding:16px;margin-top:12px;border:1px solid var(--line)}
+small{color:var(--dim)}
+.big{font-size:32px;font-weight:900;letter-spacing:-1px;margin-top:6px}
+h2{font-size:22px;margin:16px 0 4px}
+.bar{height:10px;background:#252939;border-radius:9px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:calc(var(--p)*1%);background:var(--c,var(--blue));transition:width .5s}
+.ring{width:220px;margin:12px auto 0;position:relative}
+.ring svg{transform:rotate(-90deg);display:block}
+.ring circle{fill:none;stroke-width:11}
+.ring .v{stroke-dasharray:100;stroke-dashoffset:calc((100 - var(--p))*1px);transition:stroke-dashoffset .6s;stroke-linecap:round}
+.ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring b{font-size:58px;font-weight:900;letter-spacing:-3px}
+.dots{margin:10px 0;display:flex;flex-wrap:wrap;gap:8px}
+.dots i{width:26px;height:26px;border-radius:50%;border:3px solid var(--c)}
+.dots i.on{background:var(--c)}
+.done{border-color:var(--c)}
+.q{background:color-mix(in srgb,var(--c) 18%,#13151e);color:var(--c)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;background:#10121af5;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:2}
+nav button{flex:1;background:none;color:var(--dim);font-size:12px}
+nav .on{color:var(--tx);background:#1e2130}
+.grid{display:grid;grid-template-columns:36px repeat(5,1fr);gap:7px;align-items:center;margin-top:7px}
+.t{min-height:48px;min-width:0;padding:0;border-radius:11px;background:#222532;font-size:11px}
+.l1{background:#1e3a66}.l2{background:#2b62bb}.l3{background:#3d8bff}.l4{background:var(--gold);color:#221800}
+.now{outline:2px solid var(--tx)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.graph{display:flex;align-items:flex-end;gap:1px;height:90px;margin-top:10px}
+.graph i{flex:1;background:var(--blue);min-height:2px}
+#sh{position:fixed;inset:0;background:#000c;display:none;align-items:flex-end;z-index:3}
+#sh>div{background:#151824;width:100%;max-width:480px;margin:0 auto;border-radius:26px 26px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:86%;overflow:auto}
+input:not([type=checkbox]),textarea{background:#0c0e15;border:1px solid var(--line);border-radius:12px;padding:12px;width:100%;min-width:0;margin-top:4px}
+label{display:block;margin-top:10px;color:var(--dim)}
+#toast{position:fixed;left:14px;right:14px;max-width:452px;margin:auto;bottom:calc(80px + env(safe-area-inset-bottom,0px));background:#f3f5fb;color:#08090d;border-radius:16px;padding:8px 8px 8px 16px;display:none;z-index:4;font-weight:700;min-height:60px}
+#toast button{color:#fff}
+.confetti{position:fixed;top:-14px;width:9px;height:15px;z-index:5;pointer-events:none;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+.pop{font-size:80px;text-align:center;animation:pop .6s}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.2)}}
+.still *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="toast" class="row"></div>
+<div id="sh"><div></div></div>
+<script>
+const H=[['study','📚','Study','--blue','time',[30,60,120]],['run','🏃','Running','--lime','Run',[1]],['gym','🏋️','Gym','--purple','Session',[1]],['save','💰','Savings','--gold','money',[50,100,250]],['content','🎥','Content','--pink','Piece',[1]],['skill','🧠','Upskilling','--cyan','time',[15,30,60]]];
+const DEF={study:1200,studyS:1440,run:3,gym:3,save:500,content:2,skill:60,skillS:120,year:26000,anim:true};
+const NAMES=[[50,'Main Character'],[30,'Elite Mode'],[20,'Unstoppable'],[15,'Consistency Machine'],[10,'Locked In'],[5,'Building Momentum'],[1,'The Beginning']];
+const MON='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),KEY='levelup2027';
+const WK=[];for(let d=new Date(2027,0,1);d.getFullYear()==2027;){const a=new Date(d);do d.setDate(d.getDate()+1);while(d.getDay()!=1&&d.getFullYear()==2027);const b=new Date(d);b.setDate(b.getDate()-1);WK.push([a,b])}
+const $=s=>document.querySelector(s);
+function clean(o){const db={s:{...DEF},w:{}};
+ for(const k in DEF){const v=o?.s?.[k];if(k=='anim'){if(typeof v=='boolean')db.s[k]=v}else if(v>0&&isFinite(v))db.s[k]=+v}
+ for(const i in o?.w||{}){const x=o.w[i];if(!WK[i]||!x)continue;
+  const e=(Array.isArray(x.e)?x.e:[]).filter(r=>H.some(h=>h[0]==r[0])&&r[1]>0&&isFinite(r[1])).map(r=>[r[0],+r[1]]);
+  let t=null;if(x.t){t={...db.s};for(const k in DEF)if(k!='anim'&&x.t[k]>0)t[k]=+x.t[k]}
+  db.w[i]={e,r:String(x.r||''),t}}
+ return db}
+let DB,real,demo=false,tab='home',view=0,seen=0,last=null,timer;
+try{DB=clean(JSON.parse(localStorage.getItem(KEY)))}catch{DB=clean()}
+const today=()=>{if(demo)return new Date(2027,3,15);const d=new Date();d.setHours(0,0,0,0);return d};
+const cur=()=>{const t=today();if(t<WK[0][0])return -1;const i=WK.findIndex(w=>t<=w[1]);return i<0?WK.length:i};
+const clamp=i=>Math.max(0,Math.min(WK.length-1,i));
+const tg=i=>(DB.w[i]?.e.length&&DB.w[i].t)||DB.s;
+const val=(i,k)=>(DB.w[i]?.e||[]).reduce((s,r)=>r[0]==k?s+r[1]:s,0);
+const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const fmt=(k,v)=>k=='study'||k=='skill'?(v>=60?Math.floor(v/60)+'h':'')+(v%60||!v?' '+v%60+'m':''):k=='save'?rs(v):v;
+const dt=d=>d.getDate()+' '+MON[d.getMonth()];
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const month=i=>{const[a,b]=WK[i],m=new Date(a);m.setDate(a.getDate()+Math.floor(Math.round((b-a)/864e5)/2));return m.getMonth()};
+function week(i){const t=tg(i);let sum=0,xp=0,done=0;
+ for(const[k]of H){const v=val(i,k),p=Math.min(v/t[k],1);sum+=p;xp+=Math.round(p*100);if(p>=1){xp+=50;done++}if(t[k+'S']&&v>=t[k+'S'])xp+=30}
+ if(done==6)xp+=300;return{pct:Math.floor(sum/6*100+1e-9),xp,done,on:!!DB.w[i]?.e.length}}
+const thr=l=>Math.round(90*(l-1)**1.6);
+function all(){const c=cur(),w=WK.map((_,i)=>week(i));
+ const streak=f=>{let r=0,long=0,n=0,j=Math.min(c,WK.length-1);for(const x of w){r=f(x)?r+1:0;long=Math.max(long,r)}if(j>=0&&!f(w[j]))j--;while(j>=0&&f(w[j])){n++;j--}return[n,long]};
+ const xp=w.reduce((s,x)=>s+x.xp,0);let L=1;while(xp>=thr(L+1))L++;
+ const tot={};for(const[k]of H)tot[k]=WK.reduce((s,_,i)=>s+val(i,k),0);
+ const ok=w.filter(x=>x.pct>=80).length,perf=w.filter(x=>x.done==6).length,tracked=w.filter(x=>x.on).length,S=streak(x=>x.pct>=80),P=streak(x=>x.done==6);
+ const best=(k,g=k)=>Math.max(...WK.map((_,i)=>Math.min(val(i,k)/tg(i)[g],1)));
+ const A=[['👟','First Step','Log your first activity',tracked?1:0,1],['📖','Scholar','Hit the study base goal in a week',best('study'),1],['⚔️','Academic Weapon','Hit the study stretch goal',best('study','studyS'),1],['🏃','Runner’s High','Hit the weekly run goal',best('run'),1],['🦍','Gym Rat','Hit the weekly gym goal',best('gym'),1],['💸','Money Moves','Hit the weekly savings goal',best('save'),1],['🎬','Content Machine','Hit the weekly content goal',best('content'),1],['🛠️','Skill Builder','Hit the upskilling stretch goal',best('skill','skillS'),1],['💎','Perfect Week','All six base goals in one week',Math.max(...w.map(x=>x.done)),6],['🔥','On a Roll','3 perfect weeks in a row',P[1],3],['👑','Consistency King','10 successful weeks (80%+)',ok,10],['🗓️','Quarter Master','13 weeks of tracking',tracked,13],['🏆','2027 Legend','40 successful weeks, awarded in the final week',c>=WK.length-1?ok:Math.min(ok,39),40]];
+ return{c,w,xp,L,name:NAMES.find(n=>L>=n[0])[1],tot,ok,perf,tracked,S,P,A,best:Math.max(...w.map(x=>x.pct))}}
+function save(){if(!demo)try{localStorage.setItem(KEY,JSON.stringify(DB))}catch{toast('Couldn’t save. Open Settings and export a backup.')}}
+function message(i,S){const x=S.w[i];
+ if(i>S.c)return'Future weeks stay empty until you get there.';
+ if(x.done==6)return'Perfect week. Look how far you’ve come.';
+ if(x.pct>=80)return'Successful week. You showed up.';
+ if(!x.on)return'New week, fresh start.';
+ const one=H.find(h=>h[5].length==1&&tg(i)[h[0]]-val(i,h[0])==1);
+ if(one)return`You’re one ${one[4].toLowerCase()} away on ${one[2].toLowerCase()}.`;
+ if(i&&S.w[i-1].pct<40)return'You showed up. That’s what matters.';
+ return'Progress is still progress.'}
+const bar=(k,p,c='--blue')=>`<div class="bar" style="--c:var(${c})"><i data-k="${k}" data-v="${p}"></i></div>`;
+function home(S){const i=view,x=S.w[i],t=tg(i),c=S.c,lock=i>c,[a,b]=WK[i];
+ const left=c<0?`Starts in ${Math.round((WK[0][0]-today())/864e5)} days`:i==c?`${Math.round((b-today())/864e5)+1} days left, incl. today`:i<c?'Past week, editable':'Not started';
+ return`<div class="row"><button data-a="go" data-v="${i-1}" ${i?'':'disabled'} aria-label="Previous week">‹</button><div class="f" style="text-align:center"><b>Week ${i+1} of ${WK.length}</b><br><small>${dt(a)} – ${dt(b)}<br>${left}</small></div><button data-a="go" data-v="${i+1}" ${i<WK.length-1?'':'disabled'} aria-label="Next week">›</button><button data-a="settings" aria-label="Settings">⚙️</button></div>
+${demo?'<button class="w" data-a="demo" style="color:var(--gold)">Demo mode with sample data. Tap to exit.</button>':c<0?'<div class="card">Your season starts on 1 January. Logging unlocks then.<button class="w" data-a="demo">Try the demo</button></div>':''}
+<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="#222637"/><circle class="v" cx="60" cy="60" r="52" pathLength="100" stroke="var(${x.done==6?'--gold':x.pct>=80?'--lime':'--blue'})" data-k="ring" data-v="${x.pct}" ${x.pct?'':'style="display:none"'}/></svg><div><b>${x.pct}%</b><small>${x.done==6?'💎 Perfect week':x.done+' of 6 goals'}</small></div></div>
+<p style="text-align:center;margin-top:8px;font-weight:700">${message(i,S)}</p>
+<div class="card"><div class="row"><div class="f"><b>Level ${S.L}</b><br><small>${S.name}</small></div><div style="text-align:right"><b>🔥 ${S.S[0]}-week streak</b><br><small>${S.xp} XP</small></div></div>${bar('xp',(S.xp-thr(S.L))/(thr(S.L+1)-thr(S.L))*100,'--purple')}<small>${thr(S.L+1)-S.xp} XP to level ${S.L+1}</small></div>
+${H.map(([k,ic,n,col,type,q])=>{const v=val(i,k),g=t[k],s=t[k+'S'],p=Math.floor(Math.min(v/g,1)*100),dis=lock?'disabled':'';
+ return`<div class="card ${v>=g?'done':''}" style="--c:var(${col})"><div class="row"><b class="f">${ic} ${n}</b><b style="color:var(--c)">${s&&v>=s?'⭐ ':v>=g?'✓ ':''}${p}%</b></div><div class="big">${fmt(k,v)} <small style="font-size:15px;letter-spacing:0">of ${fmt(k,g)}${s?', stretch '+fmt(k,s):''}</small></div>
+ ${q.length==1&&Math.max(g,v)<=14?`<div class="dots">${Array.from({length:Math.max(g,v)},(_,j)=>`<i class="${j<v?'on':''}"></i>`).join('')}</div>`:bar(k,p,col)}
+ <div class="row">${q.map(n=>`<button class="f q" data-a="add" data-h="${k}" data-v="${n}" ${dis}>+${q.length==1?'1 '+type:fmt(k,n)}</button>`).join('')}<button data-a="custom" data-h="${k}" aria-label="Custom entry" ${dis}>✎</button><button data-a="undo" data-h="${k}" aria-label="Undo last" ${v?'':'disabled'}>↶</button></div></div>`}).join('')}
+<div class="card"><b>Weekly reflection</b><textarea id="ref" rows="3" placeholder="One win from this week (optional)" ${lock?'disabled':''}>${esc(DB.w[i]?.r||'')}</textarea></div>`}
+function year(S){return`<h2>Your 2027</h2><small>${S.tracked} of ${WK.length} weeks filled. Tap a week for details.</small>${MON.map((m,n)=>`<div class="grid"><small>${m}</small>${WK.map((_,i)=>{if(month(i)!=n)return'';const x=S.w[i],l=!x.on?0:x.pct>=100?4:x.pct>=70?3:x.pct>=40?2:1;return`<button class="t l${l} ${i==S.c?'now':''}" data-a="week" data-v="${i}">${i+1}</button>`}).join('')}</div>`).join('')}<p style="margin-top:14px"><small>Grey: no activity. Blues brighten from 1% to 99%. Gold: 100%.</small></p>`}
+function ach(S){return`<h2>Achievements</h2><small>${S.A.filter(a=>a[3]>=a[4]).length} of ${S.A.length} unlocked</small>${S.A.map(([ic,n,d,v,g],j)=>{const on=v>=g,p=Math.floor(Math.min(v/g,1)*100);return`<div class="card" style="${on?'border-color:var(--gold)':''}"><div class="row"><span style="font-size:30px;${on?'':'filter:grayscale(1);opacity:.5'}">${ic}</span><div class="f"><b>${n}</b><br><small>${d}</small></div><b>${on?'✓':g>1?v+'/'+g:p+'%'}</b></div>${bar('a'+j,p,on?'--gold':'--purple')}</div>`}).join('')}`}
+function stats(S){const T=S.tot,hrs=v=>+(v/60).toFixed(1)+'h';
+ const box=(n,v)=>`<div class="card"><div class="big">${v}</div><small>${n}</small></div>`;
+ const months=MON.map((m,n)=>{const ids=WK.map((_,i)=>i).filter(i=>month(i)==n&&S.w[i].on);if(!ids.length)return'';const s=k=>ids.reduce((a,i)=>a+val(i,k),0),good=ids.filter(i=>S.w[i].pct>=80).length,top=Math.max(...ids.map(i=>S.w[i].pct));
+  return`<div class="card"><b>🎉 ${m} recap</b><p style="margin-top:6px">You studied ${hrs(s('study'))}, ran ${s('run')} times, trained ${s('gym')} times, saved ${rs(s('save'))}, made ${s('content')} content pieces and upskilled for ${hrs(s('skill'))}.</p><small>${ids.length} weeks logged, ${good} successful. Best week ${top}%. ${ids.reduce((a,i)=>a+S.w[i].xp,0)} XP earned.</small></div>`}).reverse().join('');
+ return`<h2>Stats</h2><div class="card"><b>Savings</b><div class="big">${rs(T.save)} <small style="font-size:15px">of ${rs(DB.s.year)}</small></div>${bar('yr',Math.min(T.save/DB.s.year*100,100),'--gold')}</div><div class="two">${box('Studied',hrs(T.study))}${box('Runs',T.run)}${box('Gym sessions',T.gym)}${box('Content pieces',T.content)}${box('Upskilling',hrs(T.skill))}${box('Total XP',S.xp)}${box(S.name,'Lv '+S.L)}${box('Best week',S.best+'%')}${box('Successful streak now',S.S[0])}${box('Longest successful',S.S[1])}${box('Perfect streak now',S.P[0])}${box('Longest perfect',S.P[1])}${box('Successful weeks',S.ok)}${box('Perfect weeks',S.perf)}</div>
+<div class="card"><b>Weekly consistency</b><div class="graph">${S.w.map(x=>`<i style="height:${x.pct}%;${x.done==6?'background:var(--gold)':''}"></i>`).join('')}</div><small>Week 1 to ${WK.length}</small></div><h2>Monthly progress</h2>${months||'<div class="card">Your first recap appears after your first log.</div>'}`}
+function render(){const S=all(),y=scrollY;document.body.classList.toggle('still',!DB.s.anim);
+ $('#app').innerHTML={home,year,ach,stats}[tab](S);
+ $('#nav').innerHTML=[['home','🏠','Home'],['year','🗓️','Year'],['ach','🏅','Achievements'],['stats','📊','Stats']].map(([k,i,n])=>`<button class="${tab==k?'on':''}" data-a="tab" data-v="${k}">${i}<br>${n}</button>`).join('');
+ document.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;render.p[k]??=0;e.style.setProperty('--p',render.p[k]);e.getBoundingClientRect();e.style.setProperty('--p',e.dataset.v);render.p[k]=e.dataset.v});scrollTo(0,y);seen=cur()}
+render.p={};
+const sheet=h=>{$('#sh>div').innerHTML=h;$('#sh').style.display='flex'},close=()=>$('#sh').style.display='none';
+function toast(m,undo){const t=$('#toast');t.innerHTML=`<span class="f">${m}</span>${undo?'<button data-a="tundo">Undo</button>':''}`;t.style.display='flex';clearTimeout(timer);timer=setTimeout(()=>t.style.display='none',4500)}
+function confetti(n){if(!DB.s.anim)return;for(let i=0;i<n;i++){const e=document.createElement('i');e.className='confetti';e.style.cssText=`left:${Math.random()*97}vw;animation-delay:${Math.random()*.5}s;background:${['#3d8bff','#a46bff','#b6f23c','#ffc83d'][i%4]}`;document.body.append(e);setTimeout(()=>e.remove(),2500)}}
+function snap(){const S=all(),t=tg(view);return{L:S.L,perfect:S.w[view].done==6,goals:H.filter(h=>val(view,h[0])>=t[h[0]]).map(h=>h[2]+' goal complete'),stretch:H.filter(h=>t[h[0]+'S']&&val(view,h[0])>=t[h[0]+'S']).map(h=>h[2]+' stretch smashed'),ach:S.A.filter(a=>a[3]>=a[4]).map(a=>a[1])}}
+function add(k,n){const i=view;if(i>cur())return;const b=snap(),w=DB.w[i]??={e:[],r:'',t:null};if(!w.e.length||!w.t)w.t={...DB.s};const rec=[k,n];w.e.push(rec);last={i,rec};save();render();
+ const a=snap(),news=[...a.goals.filter(x=>!b.goals.includes(x)).map(x=>'✅ '+x),...a.stretch.filter(x=>!b.stretch.includes(x)).map(x=>'⭐ '+x)],got=a.ach.filter(x=>!b.ach.includes(x));
+ if(got.length)news.push('🏅 New achievement: '+got.join(', '));if(a.L>b.L)news.push('⬆️ Level '+a.L);
+ toast(news.join('<br>')||`Logged ${k=='run'||k=='gym'||k=='content'?'+'+n:'+'+fmt(k,n)}. Nice.`,true);
+ if(a.perfect&&!b.perfect){confetti(160);sheet('<div class="pop">💎</div><h2 style="text-align:center">Perfect Week!</h2><p style="text-align:center">All six goals complete. +300 XP bonus.</p><button class="w" data-a="close">Keep going</button>')}else if(news.length)confetti(30);
+ navigator.vibrate?.(news.length?[30,40,30]:20)}
+function drop(i,rec){const e=DB.w[i]?.e,j=e?e.indexOf(rec):-1;if(j<0)return;e.splice(j,1);save();render();toast('Entry removed. XP recalculated.')}
+const FIELDS=[['study','Study base (hours)',60],['studyS','Study stretch (hours)',60],['run','Runs per week',1],['gym','Gym sessions per week',1],['save','Weekly savings (₹)',1],['content','Content pieces per week',1],['skill','Upskilling base (hours)',60],['skillS','Upskilling stretch (hours)',60],['year','Annual savings target (₹)',1]];
+function toggleDemo(){demo=!demo;if(demo){real=DB;DB=clean({s:real.s});const goal={...DB.s};
+  for(let i=0;i<16;i++){const perfect=i>8&&i<13,f=perfect?1:i%7==3?.35:.6+(i%4)*.13,e=[];
+   for(const[k]of H){let n=Math.floor(goal[k]*Math.min(f,1));if(i==15)n=k=='run'?goal.run-1:Math.floor(goal[k]*.6);if(n>0)e.push([k,n])}
+   DB.w[i]={e,r:'',t:goal}}}else DB=real;
+ view=clamp(cur());render.p={};close();render()}
+const dump=()=>JSON.stringify(DB);
+const A={
+ tab:v=>{tab=v;render();scrollTo(0,0)},go:v=>{view=clamp(+v);render()},close,
+ add:(v,h)=>add(h,+v),
+ undo:(v,k)=>{const r=DB.w[view]?.e.findLast(r=>r[0]==k);if(r)drop(view,r)},
+ tundo:()=>{if(last){drop(last.i,last.rec);last=null;close()}},
+ custom:(v,k)=>{const h=H.find(h=>h[0]==k),time=h[4]=='time';sheet(`<h2>${h[1]} ${h[2]}</h2>${time?'<div class="row"><label class="f">Hours<input id="ch" type="number" inputmode="numeric" min="0"></label><label class="f">Minutes<input id="cm" type="number" inputmode="numeric" min="0"></label></div>':`<label>${k=='save'?'Amount (₹)':'Count'}<input id="ch" type="number" inputmode="numeric" min="0"></label>`}<button class="w" data-a="custadd" data-h="${k}">Add to this week</button><button class="w" data-a="custset" data-h="${k}">Replace this week’s total</button><button class="w" data-a="close">Cancel</button>`)},
+ custadd:(v,k)=>{const n=read();if(n>0){close();add(k,n)}else toast('Enter a number above 0.')},
+ custset:(v,k)=>{const n=read();if(n==null)return toast('Enter a number.');close();const w=DB.w[view];if(w)w.e=w.e.filter(r=>r[0]!=k);if(n>0)add(k,n);else{save();render()}},
+ week:v=>{const i=+v,x=week(i),t=tg(i);sheet(`<h2>Week ${i+1}: ${x.pct}%</h2><small>${dt(WK[i][0])} – ${dt(WK[i][1])}, ${x.xp} XP</small>${H.map(([k,ic,n])=>`<div class="row" style="margin-top:10px"><span class="f">${ic} ${n}</span><b>${fmt(k,val(i,k))} of ${fmt(k,t[k])}</b></div>`).join('')}${DB.w[i]?.r?`<p class="card">${esc(DB.w[i].r)}</p>`:''}<button class="w" data-a="open" data-v="${i}">${i>cur()?'View week':'Open and edit'}</button><button class="w" data-a="close">Close</button>`)},
+ open:v=>{close();view=+v;A.tab('home')},
+ settings:()=>sheet(`<h2>Settings</h2>${FIELDS.map(([k,n,m])=>`<label>${n}<input id="s_${k}" type="number" inputmode="decimal" min="0" value="${DB.s[k]/m}"></label>`).join('')}<label><input id="s_anim" type="checkbox" ${DB.s.anim?'checked':''}> Animations</label><small>New targets apply from this week. Logged past weeks keep theirs.</small><button class="w q" style="--c:var(--blue)" data-a="savecfg">Save settings</button><button class="w" data-a="backup">Export or import backup</button><button class="w" data-a="demo">${demo?'Exit':'Start'} demo mode</button><button class="w" data-a="askreset">Reset all data</button><button class="w" data-a="close">Close</button>`),
+ savecfg:()=>{for(const[k,,m]of FIELDS){const v=Math.round(parseFloat($('#s_'+k).value)*m);if(v>0)DB.s[k]=v}for(const k of['study','skill'])DB.s[k+'S']=Math.max(DB.s[k],DB.s[k+'S']);DB.s.anim=$('#s_anim').checked;for(const i in DB.w)if(+i>=cur())DB.w[i].t=null;save();close();render();toast('Settings saved.')},
+ demo:toggleDemo,
+ askreset:()=>sheet(`<h2>Delete all ${demo?'demo ':''}data?</h2><p>This removes every entry and can’t be undone. Export a backup first if unsure.</p><button class="w" data-a="close">Keep my data</button><button class="w" data-a="reset">Delete everything</button>`),
+ reset:()=>{DB=clean();last=null;save();close();render();toast('All data deleted.')},
+ backup:()=>{if(demo)toggleDemo();sheet(`<h2>Backup</h2><textarea id="bk" rows="5">${esc(dump())}</textarea><button class="w" data-a="download">Download JSON file</button><button class="w" data-a="copy">Copy backup text</button><label>Import: choose a backup file, or paste it above<input id="file" type="file" accept=".json,application/json,text/plain"></label><button class="w" data-a="import">Import</button><button class="w" data-a="close">Close</button>`)},
+ download:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download=`level-up-backup-${new Date().toLocaleDateString('en-CA')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
+ copy:()=>{const t=$('#bk');t.value=dump();t.select();(navigator.clipboard?.writeText(t.value)||Promise.reject()).then(()=>toast('Copied.'),()=>toast('Select the text and copy it.'))},
+ import:()=>{try{const o=JSON.parse($('#bk').value);if(!o.s||!o.w)throw 0;A.pending=clean(o);sheet('<h2>Replace current data?</h2><p>Your current entries will be replaced by the backup.</p><button class="w" data-a="close">Cancel</button><button class="w" data-a="doimport">Replace</button>')}catch{toast('That isn’t a Level Up backup.')}},
+ doimport:()=>{DB=A.pending;last=null;save();close();render();toast('Backup restored.')}
+};
+function read(){const h=$('#ch').value,m=$('#cm')?.value;if(h===''&&!m)return null;const n=Math.round($('#cm')?(+h||0)*60+(+m||0):+h);return n>=0&&n<=1e7?n:null}
+document.addEventListener('click',e=>{if(e.target.id=='sh')return close();const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v,b.dataset.h)});
+document.addEventListener('input',e=>{if(e.target.id=='ref'){const w=DB.w[view]??={e:[],r:'',t:null};w.r=e.target.value;save()}});
+document.addEventListener('change',e=>{if(e.target.id=='file'&&e.target.files[0])e.target.files[0].text().then(t=>$('#bk').value=t)});
+const tick=()=>{if(cur()!=seen){view=clamp(cur());render()}};
+document.addEventListener('visibilitychange',tick);setInterval(tick,60000);
+view=clamp(cur());render();
+try{navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.()}catch{}
+</script>
+</body>
+</html>
